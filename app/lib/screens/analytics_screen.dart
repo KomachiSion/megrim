@@ -2,6 +2,7 @@ import 'package:connectivity_plus/connectivity_plus.dart';
 import 'package:fl_chart/fl_chart.dart';
 import 'package:flutter/material.dart';
 
+import '../app_features.dart';
 import '../analytics/correlations.dart';
 import '../analytics/dashboard.dart';
 import '../analytics/pressure_baseline.dart';
@@ -293,7 +294,8 @@ class _AnalyticsScreenState extends State<AnalyticsScreen> {
                   child: _barChart(dash.byDaylight),
                 ),
                 const SizedBox(height: 16),
-                _collapsibleChart(
+                if (kWeatherAvailable)
+                  _collapsibleChart(
                   title: l.analyticsByPressure,
                   data: dash.pressureDelta,
                   child: _barChart(dash.pressureDelta),
@@ -308,7 +310,8 @@ class _AnalyticsScreenState extends State<AnalyticsScreen> {
                   child: _barChart(dash.byMoonPhase, axisGlyphs: _moonGlyphs),
                 ),
                 const SizedBox(height: 24),
-                Center(
+                if (kWeatherAvailable)
+                  Center(
                   child: Text(context.l10n.legalWeatherAttribution,
                       style: Theme.of(context).textTheme.bodySmall),
                 ),
@@ -685,7 +688,7 @@ class _CorrelationsCardState extends State<_CorrelationsCard> {
                       : l.analyticsShowAllFactors(corr.topFactors.length)),
                 ),
               ),
-            if (!widget.weatherEnabled)
+            if (kWeatherAvailable && !widget.weatherEnabled)
               Padding(
                 padding: const EdgeInsets.only(top: 8),
                 child: Row(

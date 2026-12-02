@@ -47,12 +47,13 @@ jobs:
       - name: Translations check
         working-directory: ${{ github.workspace }}
         run: tools/l10n.py check
-      - run: flutter test
+      - run: flutter test --dart-define=MEGRIM_ENABLE_WEATHER=true
       # Re-run under a DST timezone so date/time bucketing bugs that only appear across a
       # daylight-saving transition (see analytics day-stepping) are actually exercised.
-      - run: flutter test
+      - run: flutter test --dart-define=MEGRIM_ENABLE_WEATHER=true
         env:
           TZ: America/Denver
+      - run: flutter test test/personal_edition_test.dart
 
   dependency-ban:
     # F-Droid constraint (SPEC §2.1): fail if any proprietary Google dependency

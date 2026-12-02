@@ -10,6 +10,7 @@ library;
 
 import 'package:intl/intl.dart';
 
+import '../app_features.dart';
 import '../analytics/correlations.dart';
 import '../analytics/dashboard.dart';
 import '../analytics/medications.dart';
@@ -384,7 +385,8 @@ ReportContent buildReportContent({
     ReportChart(title: l.reportChartBySeason, bars: bars(dash.bySeason)),
     ReportChart(title: l.reportChartByTimeOfDay, bars: bars(dash.byTimeOfDay)),
     ReportChart(title: l.reportChartByDaylight, bars: bars(dash.byDaylight)),
-    ReportChart(
+    if (kWeatherAvailable)
+      ReportChart(
       title: l.reportChartPressure,
       note: weatherEnabled ? null : l.reportChartPressureOff,
       bars: bars(dash.pressureDelta),
@@ -596,8 +598,9 @@ ReportContent buildReportContent({
   ];
 
   final footnotes = <String>[
-    if (!corr.factors.containsKey('Pressure Δ 24h (hPa)')) l.reportFootnotePressure,
-    l.legalWeatherAttribution,
+    if (kWeatherAvailable && !corr.factors.containsKey('Pressure Δ 24h (hPa)'))
+      l.reportFootnotePressure,
+    if (kWeatherAvailable) l.legalWeatherAttribution,
   ];
 
   // Built last: `clean` sets the flag as it goes, so this has to come after every call to it.

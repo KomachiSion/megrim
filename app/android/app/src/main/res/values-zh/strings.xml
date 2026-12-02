@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="shortcut_log_short">记录偏头痛</string>
+    <string name="shortcut_log_long">立即记录偏头痛发作</string>
+</resources>

@@ -2,6 +2,7 @@ import 'package:drift/drift.dart' show Value;
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart' show NumberFormat;
 
+import '../app_features.dart';
 import '../database/database.dart';
 import '../enrichment/enrichment_service.dart' show kEnrichNoLocation;
 import '../l10n/data_labels.dart';
@@ -926,12 +927,14 @@ class _EventDetailScreenState extends State<EventDetailScreen> {
           ? null
           : l.dataHours(fmt.decimal(d.daylightHours!, 1)),
       l.entryEnrichMoon: label(d.moonPhase),
+      if (kWeatherAvailable) ...{
       l.entryEnrichTemp: f(d.tempC, ' °C'),
       l.entryEnrichHumidity: f(d.humidityPct, ' %', decimals: 0),
       l.entryEnrichPressure: f(d.pressureHpa, ' hPa'),
       // A change value reads ambiguously without an explicit sign.
       l.entryEnrichPressureDelta: f(d.pressureDelta24h, ' hPa', signed: true),
       l.entryEnrichAqi: d.aqi == null ? null : fmt.integer(d.aqi!),
+      },
     };
     return Card(
       child: Padding(
@@ -951,7 +954,7 @@ class _EventDetailScreenState extends State<EventDetailScreen> {
                   ),
                 ),
             // Weather rows absent by choice (opt-out), not by failure — say which it is.
-            if (!_weatherEnrichmentOn &&
+            if (kWeatherAvailable && !_weatherEnrichmentOn &&
                 d.tempC == null &&
                 d.pressureHpa == null &&
                 d.humidityPct == null &&
@@ -963,7 +966,8 @@ class _EventDetailScreenState extends State<EventDetailScreen> {
                   style: Theme.of(context).textTheme.bodySmall,
                 ),
               ),
-            if (d.enrichError != null)
+            if (d.enrichError != null &&
+                (kWeatherAvailable || d.enrichError == kEnrichNoLocation))
               Padding(
                 padding: const EdgeInsets.only(top: 8),
                 // Stored English; the one hint users act on is translated, other errors are

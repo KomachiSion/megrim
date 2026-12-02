@@ -1,5 +1,6 @@
 import 'package:drift/drift.dart';
 
+import '../app_features.dart';
 import '../database/database.dart';
 import '../models/event_time.dart';
 import '../models/home_location.dart';
@@ -73,7 +74,7 @@ class EnrichmentService {
         wallClock(event.startedAt, event.startedAtOffsetMin), coords.lat);
     final astro = computeAstro(startedUtc, coords.lat, coords.lon);
 
-    final weatherAllowed =
+    final weatherAllowed = kWeatherAvailable &&
         (await db.getSetting('weather_enrichment')) == '1';
 
     WeatherResult? w;

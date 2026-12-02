@@ -2,6 +2,7 @@ import 'package:drift/drift.dart';
 import 'package:flutter/material.dart' show TimeOfDay;
 import 'package:uuid/uuid.dart';
 
+import '../app_features.dart';
 import '../analytics/checkins.dart';
 import '../analytics/correlations.dart';
 import '../analytics/dashboard.dart';
@@ -78,7 +79,7 @@ class MegrimRepository {
       );
 
   Future<bool> get weatherEnrichmentEnabled async =>
-      (await db.getSetting('weather_enrichment')) == '1';
+      kWeatherAvailable && (await db.getSetting('weather_enrichment')) == '1';
 
   Future<void> setWeatherEnrichmentEnabled(bool enabled) =>
       db.setSetting('weather_enrichment', enabled ? '1' : '0');
@@ -328,7 +329,7 @@ class MegrimRepository {
               season: dById[e.id]?.season,
               timeOfDayBucket: dById[e.id]?.timeOfDayBucket,
               moonPhase: dById[e.id]?.moonPhase,
-              pressureDelta24h: dById[e.id]?.pressureDelta24h,
+              pressureDelta24h: kWeatherAvailable ? dById[e.id]?.pressureDelta24h : null,
               daylightHours: dById[e.id]?.daylightHours,
               triggers: decodeStringList(e.triggersSuspected),
               sleepHoursPrior: e.sleepHoursPrior,
@@ -377,7 +378,7 @@ class MegrimRepository {
     final dates = events.map((e) => e.startedWallDate).toList()..sort();
     final home = await homeLocation;
     Map<String, String>? baselineDays;
-    if (baselineService != null && home != null) {
+    if (kWeatherAvailable && baselineService != null && home != null) {
       final b = await baselineService.getOrBuild(
         DateTime(dates.first.year, dates.first.month, dates.first.day),
         DateTime(dates.last.year, dates.last.month, dates.last.day),

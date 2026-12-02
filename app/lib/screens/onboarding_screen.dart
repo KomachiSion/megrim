@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../app_features.dart';
 import '../l10n/l10n.dart';
 import '../models/home_location.dart';
 import '../repositories/megrim_repository.dart';
@@ -34,7 +35,9 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
     setState(() => _saving = true);
     await widget.repo.acceptDisclaimer();
     await widget.repo.setHomeLocation(_home!);
-    await widget.repo.setWeatherEnrichmentEnabled(_weatherOptIn);
+    if (kWeatherAvailable) {
+      await widget.repo.setWeatherEnrichmentEnabled(_weatherOptIn);
+    }
     widget.onComplete();
   }
 
@@ -132,8 +135,12 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
           Align(
             alignment: Alignment.centerRight,
             child: FilledButton(
-              onPressed: _home != null ? () => setState(() => _step = 3) : null,
-              child: Text(context.l10n.onboardingContinue),
+              onPressed: _home == null || _saving
+                  ? null
+                  : (kWeatherAvailable ? () => setState(() => _step = 3) : _finish),
+              child: Text(kWeatherAvailable
+                  ? context.l10n.onboardingContinue
+                  : context.l10n.onboardingFinish),
             ),
           ),
         ],

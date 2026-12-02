@@ -13,6 +13,7 @@ import 'package:pdf/pdf.dart' show TtfParser;
 import 'package:share_plus/share_plus.dart';
 import 'package:url_launcher/url_launcher.dart';
 
+import '../app_features.dart';
 import '../database/database.dart';
 import '../l10n/l10n.dart';
 import '../legal.dart';
@@ -62,7 +63,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
   void initState() {
     super.initState();
     _loadHome();
-    _loadWeatherEnrichment();
+    if (kWeatherAvailable) _loadWeatherEnrichment();
     _loadBackup();
   }
 
@@ -148,7 +149,8 @@ class _SettingsScreenState extends State<SettingsScreen> {
             subtitle: Text(_home?.label ?? (_homeLoaded ? '—' : '…')),
             onTap: () => _changeHome(context),
           ),
-          SwitchListTile(
+          if (kWeatherAvailable)
+            SwitchListTile(
             secondary: const Icon(Icons.cloud_outlined),
             title: Text(l.settingsWeather),
             subtitle: Text(_weatherEnrichment
@@ -465,8 +467,10 @@ class _SettingsScreenState extends State<SettingsScreen> {
       // Exact glyph coverage of the embedded font, so anything it can't draw becomes "?" rather
       // than silently disappearing.
       final coverage = TtfParser(regular).charToGlyphIndexMap;
-      final content = await repo.reportContent(canRender: coverage.containsKey, l10n: l);
-      final bytes = await renderReportPdf(content, regular: regular, bold: bold, l10n: l);
+      // The bundled PDF fonts lack CJK; keep the report readable until a CJK font ships.
+      final reportL10n = l.localeName.startsWith('zh') ? englishL10n : l;
+      final content = await repo.reportContent(canRender: coverage.containsKey, l10n: reportL10n);
+      final bytes = await renderReportPdf(content, regular: regular, bold: bold, l10n: reportL10n);
       if (!context.mounted) return;
       await _exportBytes(context, bytes, ExportServiceFilename.pdf());
     } catch (e) {
@@ -640,7 +644,9 @@ class _SettingsScreenState extends State<SettingsScreen> {
         borderRadius: BorderRadius.circular(12),
         child: Image.asset('assets/logo.png', width: 56, height: 56),
       ),
-      applicationLegalese: l.settingsAboutLegalese(l.legalWeatherAttribution),
+      applicationLegalese: kWeatherAvailable
+          ? l.settingsAboutLegalese(l.legalWeatherAttribution)
+          : 'GPL-3.0-or-later',
       children: [
         const SizedBox(height: 12),
         Text(l.legalAppTitle, style: theme.textTheme.titleMedium),
