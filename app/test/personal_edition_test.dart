@@ -56,12 +56,13 @@ void main() {
           db: db,
           weatherClient: weather,
         ).enrichEvent('local-event'),
-        isTrue,
+        isFalse,
       );
       expect(requests, 0);
       final row = await db.select(db.derivedFactors).getSingle();
       expect(row.pressureHpa, 1020);
       expect(row.season, isNotNull);
+      expect(row.enrichedAt, isNotNull);
       expect(
         (await repo.dashboard()).pressureDelta.every(
           (bucket) => bucket.count == 0,
