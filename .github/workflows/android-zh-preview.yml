@@ -1,0 +1,50 @@
+name: Android zh preview
+on:
+  push:
+    branches: [ci/android-zh-preview]
+    paths: [.github/workflows/android-zh-preview.yml]
+permissions:
+  contents: read
+jobs:
+  android:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: 63508cb3e16f6a0e5fdeeef6b9ff3fdd93d0ccb3
+          persist-credentials: false
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: '3.44.1'
+          channel: stable
+      - name: Install Android build platforms
+        run: sdkmanager 'platforms;android-34' 'platforms;android-35' 'platforms;android-36' 'build-tools;36.0.0' 'ndk;28.2.13676358'
+      - run: python3 tools/l10n.py check
+      - name: Verify and build Android preview
+        working-directory: app
+        run: |
+          flutter pub get
+          flutter analyze --no-pub
+          flutter test --no-pub test/personal_edition_test.dart test/checkins_ui_test.dart test/attack_details_ui_test.dart test/event_detail_meds_test.dart test/notifications_test.dart test/export_import_test.dart
+          flutter build apk --debug --no-pub
+      - name: Verify APK signature and identity
+        run: |
+          mkdir preview
+          cp app/build/app/outputs/flutter-apk/app-debug.apk preview/Megrim-zh-android-preview.apk
+          "${ANDROID_HOME}/build-tools/36.0.0/aapt" dump badging preview/Megrim-zh-android-preview.apk > preview/apk-badging.txt
+          grep -q "^package: name='org.maegley.megrim.debug'" preview/apk-badging.txt
+          grep -q "^sdkVersion:'26'" preview/apk-badging.txt
+          grep '^native-code:' preview/apk-badging.txt
+          "${ANDROID_HOME}/build-tools/36.0.0/apksigner" verify --print-certs preview/Megrim-zh-android-preview.apk
+          cd preview
+          sha256sum Megrim-zh-android-preview.apk > SHA256SUMS.txt
+      - uses: actions/upload-artifact@v4
+        with:
+          name: megrim-android-zh-preview
+          path: preview/
+          if-no-files-found: error
