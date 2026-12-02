@@ -1,0 +1,58 @@
+name: Publish Android zh preview
+on:
+  push:
+    branches: [ci/android-zh-preview]
+    paths: [.github/workflows/publish-android-zh-preview.yml]
+permissions:
+  actions: read
+  contents: write
+concurrency:
+  group: android-zh-preview-1-release
+  cancel-in-progress: false
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: megrim-android-zh-preview
+          path: preview
+          run-id: 46791785858
+          github-token: ${{ github.token }}
+      - name: Verify artifact and publish existing draft
+        working-directory: preview
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: KomachiSion/megrim
+          EXPECTED_APK_SHA: da67d1c3a5c50e0c38b69b7e1a74acd2e9a9fa84fc0c07b5ab0285ddc03be4c5
+        run: |
+          set -euo pipefail
+          tag=android-zh-preview.1
+          source=63508cb3e16f6a0e5fdeeef6b9ff3fdd93d0ccb3
+          file=Megrim-zh-android-preview.apk
+          test "$GITHUB_REPOSITORY" = "$GH_REPO"
+          test "$(gh run view 46791785858 --json headSha,conclusion --jq '[.headSha,.conclusion]|join(" ")')" = 'c195fa2f93d478f7f8c101f47fd424314d683989 success'
+          printf '%s  %s\n' "$EXPECTED_APK_SHA" "$file" | sha256sum -c
+          sha256sum -c SHA256SUMS.txt
+          grep -q "^package: name='org.maegley.megrim.debug'" apk-badging.txt
+          grep -q "^sdkVersion:'26'" apk-badging.txt
+          grep -q arm64-v8a apk-badging.txt
+          test "$(gh release view "$tag" --json targetCommitish --jq .targetCommitish)" = "$source"
+          assets=$(gh release view "$tag" --json assets)
+          existing=$(jq -r --arg name "$file" '.assets[]|select(.name==$name)|.state' <<<"$assets")
+          case "$existing" in
+            '') gh release upload "$tag" "$file";;
+            starter)
+              test "$(gh release view "$tag" --json isDraft --jq .isDraft)" = true
+              gh release upload "$tag" "$file" --clobber;;
+            uploaded) ;;
+            *) printf 'Unexpected asset state %s\n' "$existing" >&2; exit 1;;
+          esac
+          test "$(gh release view "$tag" --json assets --jq ".assets[]|select(.name==\"$file\")|.digest")" = "sha256:$EXPECTED_APK_SHA"
+          if [ "$(gh release view "$tag" --json isDraft --jq .isDraft)" = true ]; then
+            gh release edit "$tag" --draft=false --prerelease --target "$source"
+          fi
+          test "$(gh api "repos/$GH_REPO/git/ref/tags/$tag" --jq .object.sha)" = "$source"
+          gh release view "$tag" --json url,isDraft,isPrerelease,assets
